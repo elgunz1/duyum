@@ -1,14 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/browser";
 import { Logo } from "../ui";
 
-type Step = "checking" | "password" | "code" | "enroll";
+type Step = "checking" | "password" | "setup" | "code" | "enroll";
 type Enroll = { factorId: string; qr: string; secret: string };
 
-export function LoginFlow({ forbidden }: { forbidden: boolean }) {
+export function LoginFlow({ forbidden, setup }: { forbidden: boolean; setup: boolean }) {
   const router = useRouter();
   const [supabase] = useState(() => browserClient());
   const [step, setStep] = useState<Step>("checking");
@@ -18,6 +18,7 @@ export function LoginFlow({ forbidden }: { forbidden: boolean }) {
   const [enroll, setEnroll] = useState<Enroll | null>(null);
   const [error, setError] = useState(forbidden ? "Bu hesabın admin icazəsi yoxdur." : "");
   const [busy, setBusy] = useState(false);
+  const openingInvite = useRef<Promise<void> | null>(null);
 
   /** Parol qəbul olunandan sonra: 2FA kodu, yoxsa ilk dəfə 2FA quraşdırması */
   async function nextStep() {
@@ -54,17 +55,58 @@ export function LoginFlow({ forbidden }: { forbidden: boolean }) {
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return;
-      if (data.session && !forbidden) nextStep();
-      else setStep("password");
-    });
+    async function initialize() {
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      if (setup && !openingInvite.current && hash.get("type") === "invite") {
+        const access_token = hash.get("access_token");
+        const refresh_token = hash.get("refresh_token");
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        if (access_token && refresh_token) {
+          openingInvite.current = supabase.auth.setSession({ access_token, refresh_token }).then(({ error }) => {
+            if (error) throw error;
+          });
+        }
+      }
+      try {
+        if (openingInvite.current) await openingInvite.current;
+        if (setup) {
+          const { data } = await supabase.auth.getUser();
+          if (!alive) return;
+          if (!data.user?.email) throw new Error("Dəvət etibarsızdır və ya vaxtı keçib.");
+          setEmail(data.user.email);
+          setStep("setup");
+          return;
+        }
+        const { data } = await supabase.auth.getSession();
+        if (!alive) return;
+        if (data.session && !forbidden) await nextStep();
+        else setStep("password");
+      } catch {
+        if (!alive) return;
+        setError("Bu giriş linki işləmədi. Yeni dəvət istəyə və ya parolla daxil ola bilərsiniz.");
+        setStep("password");
+      }
+    }
+    void initialize();
     return () => {
       alive = false;
     };
     // yalnız ilk açılışda
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function onSetup(e: React.FormEvent) {
+    e.preventDefault();
+    if (password.length < 12) return setError("Parol ən azı 12 simvol olmalıdır.");
+    setBusy(true);
+    setError("");
+    const { error: passwordError } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (passwordError) return setError("Parolu saxlamaq alınmadı. Daha güclü parol seçib yenidən yoxlayın.");
+    setPassword("");
+    window.history.replaceState(null, "", "/admin/login");
+    await nextStep();
+  }
 
   async function onPassword(e: React.FormEvent) {
     e.preventDefault();
@@ -124,6 +166,19 @@ export function LoginFlow({ forbidden }: { forbidden: boolean }) {
         </div>
 
         {step === "checking" && <p className="mt-10 text-center text-olive/60">Yoxlanılır…</p>}
+
+        {step === "setup" && (
+          <form onSubmit={onSetup} className="mt-8 space-y-4">
+            <h1 className="text-3xl">Admin parolu yaradın</h1>
+            <p className="text-sm text-olive/70">Hesab: {email}. Sonra iki mərhələli təsdiqi quraşdıracaqsınız.</p>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-bold">Yeni parol</span>
+              <input className={input} type="password" autoComplete="new-password" minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </label>
+            {error && <p role="alert" className="text-sm text-terra-dark">{error}</p>}
+            <button type="submit" disabled={busy} className={button}>{busy ? "Saxlanılır…" : "Parolu saxla"}</button>
+          </form>
+        )}
 
         {step === "password" && (
           <form onSubmit={onPassword} className="mt-8 space-y-4">
