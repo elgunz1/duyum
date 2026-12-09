@@ -13,6 +13,13 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
 
   return (
     <PrefsProvider initialMode={mode} initialLang={lang}>
+      {process.env.NEXT_PUBLIC_DUYUM_DEMO_MODE === "1" && (
+        <p className="bg-grape px-4 py-2 text-center text-sm font-bold text-white">
+          {lang === "ru"
+            ? "Демо-версия. Не отправляйте реальные данные о себе или о ребёнке."
+            : "Demo saytıdır. Özünüz və ya uşağınız barədə real məlumat göndərməyin."}
+        </p>
+      )}
       <Header site={site} />
       <main className="min-h-[60vh]">{children}</main>
       <Footer site={site} />
