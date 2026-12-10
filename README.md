@@ -13,7 +13,6 @@ Valideyn saytda həm əyləncə, həm güvən görsün: sayt iki gözlə açıl�
 Lazımdır: [Node.js](https://nodejs.org) 20 və ya daha yeni.
 
 ```bash
-git clone https://github.com/HemidHesenli/duyum.git
 cd duyum
 npm install
 cp .env.example .env.local     # Windows PowerShell: copy .env.example .env.local
