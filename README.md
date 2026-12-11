@@ -2,7 +2,7 @@
 
 Code Academy «Agentlik Günü», Sifariş №1. Agentlik: **Duyum**.
 
-**[Canlı Netlify demosu](https://duyum-elgun.netlify.app/)** · [Orijinal demo](https://duyum-az.netlify.app/) · [Mənbə repo](https://github.com/HemidHesenli/duyum) · **Brend pasportu:** [BREND-PASPORTU.md](BREND-PASPORTU.md)
+**[Canlı Netlify demosu](https://duyum-merkez.netlify.app/)** · [Orijinal demo](https://duyum-az.netlify.app/) · [Mənbə repo](https://github.com/HemidHesenli/duyum) · **Brend pasportu:** [BREND-PASPORTU.md](BREND-PASPORTU.md)
 
 Valideyn saytda həm əyləncə, həm güvən görsün: sayt iki gözlə açılır.
 **Uşaq gözü:** böyüdücü ilə gizli dostlar, Kəşf oyunları, möhürlər.
